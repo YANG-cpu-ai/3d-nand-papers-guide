@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D NAND 하판(게이트·배선) 공정 — 입문 논문 가이드</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --ink:#1c2833; --sub:#5d6d7e;
+    --navy:#1a5276; --navy2:#2874a6; --accent:#c0392b; --gold:#b7950b;
+    --tier0:#16a085; --tier1:#2874a6; --tier2:#b9770e; --tier3:#a04000;
+    --line:#d5dbdb; --code:#f8f9f9;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;
+       background:var(--bg); color:var(--ink); line-height:1.75; font-size:15.5px;}
+  .layout{display:flex; max-width:1400px; margin:0 auto;}
+
+  /* ---------- 사이드바 ---------- */
+  nav{width:280px; min-width:280px; height:100vh; position:sticky; top:0;
+      background:#12283a; color:#d6eaf8; overflow-y:auto; padding:22px 14px;}
+  nav h1{font-size:16.5px; color:#fff; line-height:1.5; padding:0 8px 14px;
+         border-bottom:1px solid #2c4a63; margin-bottom:14px;}
+  nav .roadmap{font-size:11.5px; color:#85c1e5; padding:0 8px 12px;}
+  nav a{display:flex; gap:8px; align-items:baseline; padding:8px 10px; border-radius:8px;
+        color:#d6eaf8; text-decoration:none; font-size:13.5px; margin-bottom:2px;}
+  nav a .no{font-weight:bold; color:#f1c40f; min-width:26px;}
+  nav a:hover{background:#1d3c55;}
+  nav a.active{background:var(--navy2); color:#fff;}
+  nav .group{font-size:11px; letter-spacing:1px; color:#7fb3d8; margin:16px 8px 6px;
+             border-bottom:1px dashed #2c4a63; padding-bottom:4px;}
+
+  /* ---------- 본문 ---------- */
+  main{flex:1; padding:36px 44px 120px; min-width:0;}
+  .progress{position:fixed; top:0; left:0; height:4px; background:var(--gold); width:0%; z-index:99;}
+  header.hero{background:linear-gradient(135deg,#12283a,#1a5276 60%,#2874a6);
+              color:#fff; border-radius:16px; padding:34px 36px; margin-bottom:36px;}
+  header.hero h2{font-size:26px; margin-bottom:10px;}
+  header.hero p{color:#d6eaf8; font-size:14.5px; max-width:860px;}
+  .hero .chips{margin-top:16px;}
+  .chip{display:inline-block; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3);
+        border-radius:20px; padding:4px 14px; font-size:12.5px; margin-right:8px; color:#fdfefe;}
+
+  section{margin-bottom:52px; scroll-margin-top:20px;}
+  h3.sec{font-size:21px; color:var(--navy); margin-bottom:6px; display:flex; align-items:center; gap:10px;}
+  h3.sec .badge{font-size:11.5px; background:var(--navy); color:#fff; border-radius:6px; padding:3px 10px; font-weight:normal;}
+  .sec-desc{color:var(--sub); font-size:14px; margin-bottom:18px;}
+
+  /* 논문 카드 */
+  article.paper{background:var(--card); border:1px solid var(--line); border-radius:14px;
+                padding:26px 30px; margin-bottom:30px; box-shadow:0 2px 8px rgba(18,40,58,.06);}
+  .paper .tier{font-size:11.5px; font-weight:bold; border-radius:6px; padding:3px 10px; color:#fff; display:inline-block; margin-bottom:10px;}
+  .t0{background:var(--tier0);} .t1{background:var(--tier1);} .t2{background:var(--tier2);} .t3{background:var(--tier3);}
+  .paper h4{font-size:18.5px; line-height:1.45; margin-bottom:6px;}
+  .meta{font-size:12.8px; color:var(--sub); margin-bottom:14px;}
+  .meta a{color:var(--navy2); text-decoration:none; border-bottom:1px dotted var(--navy2);}
+  .oneline{background:#fef9e7; border-left:4px solid var(--gold); padding:12px 16px;
+           border-radius:0 8px 8px 0; font-size:15px; margin-bottom:16px;}
+  .oneline b{color:#9a7d0a;}
+  .paper h5{font-size:14.5px; color:var(--navy); margin:18px 0 8px;}
+  .paper ul{padding-left:22px;}
+  .paper li{margin-bottom:6px;}
+  .analogy{background:#eafaf1; border:1px dashed #16a085; border-radius:10px; padding:12px 16px; font-size:14px; margin-top:16px;}
+  .analogy b{color:#0e6655;}
+  figure{margin:16px 0 6px;}
+  figure img{width:100%; border:1px solid var(--line); border-radius:10px; background:#fff;}
+  figcaption{font-size:12.5px; color:var(--sub); margin-top:8px; text-align:center;}
+  .tips{font-size:13.5px; color:var(--sub); background:var(--code); border-radius:8px; padding:10px 14px; margin-top:14px;}
+  .tips b{color:var(--ink);}
+
+  /* 용어집 */
+  details.term{background:var(--card); border:1px solid var(--line); border-radius:10px;
+               padding:0 18px; margin-bottom:10px;}
+  details.term summary{cursor:pointer; font-weight:bold; padding:13px 0; font-size:15px; color:var(--navy); list-style:none;}
+  details.term summary::before{content:"+ "; color:var(--gold);}
+  details.term[open] summary::before{content:"− ";}
+  details.term .body{padding:0 0 14px; font-size:14px; color:var(--ink);}
+
+  /* 표 */
+  table{width:100%; border-collapse:collapse; background:#fff; font-size:13.5px; border-radius:10px; overflow:hidden;}
+  th{background:var(--navy); color:#fff; padding:10px 12px; text-align:left; font-size:13px;}
+  td{padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top;}
+  tr:nth-child(even) td{background:#f8fbfd;}
+  .top-btn{position:fixed; right:26px; bottom:26px; background:var(--navy); color:#fff; border:none;
+           border-radius:50%; width:46px; height:46px; font-size:20px; cursor:pointer; opacity:.85;}
+  @media (max-width:960px){
+    nav{display:none;} main{padding:20px;}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="layout">
+<nav id="nav">
+  <h1>3D NAND 하판 공정<br>입문 논문 가이드</h1>
+  <div class="roadmap">게이트 형성 → 게이트 스택 → 채널 → 배선/하판 순서로 10편</div>
+  <div class="group">START · 개요</div>
+  <a href="#intro"><span class="no">0</span>3D NAND이란 / 용어집</a>
+  <div class="group">STEP 1 · 전체 그림</div>
+  <a href="#p1"><span class="no">1</span>BiCS 기술 개관 (Nitayama)</a>
+  <a href="#p2"><span class="no">2</span>3D NAND 교과서 (Aritome)</a>
+  <div class="group">STEP 2 · 게이트 형성의 두 축</div>
+  <a href="#p3"><span class="no">3</span>BiCS Punch &amp; Plug (Tanaka)</a>
+  <a href="#p4"><span class="no">4</span>TCAT 게이트-라스트 (Jang)</a>
+  <a href="#p5"><span class="no">5</span>ONO 스택 최적화 (Komori)</a>
+  <div class="group">STEP 3 · 구조 개선</div>
+  <a href="#p6"><span class="no">6</span>파이프형 BiCS (Ishiduki)</a>
+  <a href="#p7"><span class="no">7</span>V-NAND 1세대 (Park)</a>
+  <div class="group">STEP 4 · 배선과 하판</div>
+  <a href="#p8"><span class="no">8</span>3D NAND 배선 (Micheloni)</a>
+  <a href="#p9"><span class="no">9</span>Vertical NAND 설계 (Ch.4)</a>
+  <a href="#p10"><span class="no">10</span>하이브리드 본딩 (S. Lee)</a>
+  <div class="group">END · 정리</div>
+  <a href="#summary"><span class="no">★</span>총정리 테이블</a>
+</nav>
+
+<main>
+<header class="hero">
+  <h2>3D NAND FLASH 「하판」 완전 정복<br>— 게이트 적층 · WL 배선 · 주변회로, 논문 10편으로 읽기</h2>
+  <p>이 가이드는 3D NAND의 <b>하판 영역</b>(기판 위 게이트/WL 적층 구조, staircase 배선, 어레이 아래 주변회로)을
+     처음 접하는 엔지니어를 위한 논문 로드맵입니다. 모든 구조 그림은 논문 원본 Figure를
+     <b>학습용으로 재현·주석 처리</b>한 것입니다(원본 저작권 보호를 위한 재구성).</p>
+  <div class="chips">
+    <span class="chip">📖 논문 10편</span><span class="chip">🧭 초심자 추천 독순서</span>
+    <span class="chip">🖼️ 재현 단면도 8종</span><span class="chip">🇰🇷 한글 주석</span>
+  </div>
+</header>
+
+<!-- ================= 개요 ================= -->
+<section id="intro">
+  <h3 class="sec">0. 시작하기 — 3D NAND와 "하판"이란? <span class="badge">5분</span></h3>
+  <div class="sec-desc">논문을 읽기 전에 딱 이것만 알면 됩니다. (아래 그림 → 용어집 순서로 보세요)</div>
+
+  <figure>
+    <img src="img/d01_concept.png" alt="2D vs 3D NAND 개념도">
+    <figcaption>[재현 Figure] 왜 3D인가 — 2D는 '옆으로' 줄이다 한계에 도달, 3D는 '위로' 쌓아 층수만큼 셀 확보</figcaption>
+  </figure>
+
+  <h5 style="color:var(--navy); margin:20px 0 8px;">"하판(lower deck)"에서 일어나는 일 3가지</h5>
+  <ul style="padding-left:22px; margin-bottom:20px;">
+    <li><b>① 게이트(WL) 적층 형성</b> — 기판 위에 산화막/게이트막을 교대로 30~200층 쌓고, 수직 홀을 뚫어 그 벽에 셀을 만든다 (BiCS=gate-first, TCAT=gate-last).</li>
+    <li><b>② WL 인출 배선</b> — 쌓아 올린 각 층의 게이트를 칩 외부 회로로 연결하는 <b>staircase(계단) 콘택</b>. 층수가 늘수록 공정의 병목.</li>
+    <li><b>③ 주변회로 배치</b> — 디코더·페이지버퍼 등 CMOS를 어레이 <b>아래에 넣는</b> CUA/PUC, 나아가 웨이퍼 2장을 붙이는 hybrid bonding까지.</li>
+  </ul>
+
+  <details class="term"><summary>WL (Word Line, 워드라인)</summary><div class="body">게이트 라인. 여기에 전압을 걸어 해당 셀을 기록/판독/삭제 "선택". 3D에서는 수직으로 쌓인 각 층의 게이트가 각각 하나의 WL.</div></details>
+  <details class="term"><summary>BL / SL (Bit Line / Source Line)</summary><div class="body">BL은 셀 데이터가 흐르는 세로 배선(보통 칩 최상단), SL은 스트링 하단을 묶는 공통 소스. 그림에서 노랑=BL, 보라=SL.</div></details>
+  <details class="term"><summary>ONO 스택 &amp; 전하포획(CTF) 방식</summary><div class="body">Oxide–Nitride–Oxide 3층 샌드위치. 가운데 SiN에 전자를 가둬 데이터를 저장. 3D에서는 홀 벽에 균일하게 쌓기 쉬워 2D의 FG(부유게이트) 대신 사용됨.</div></details>
+  <details class="term"><summary>Gate-First vs Gate-Last(replacement gate)</summary><div class="body">BiCS: 게이트 역할의 poly-Si를 먼저 쌓고 홀을 뚫음. TCAT: 지울 수 있는 SiN 거푸집을 쌓았다가, 채널을 만든 뒤 SiN만 빼고 W 금속으로 채움. 현재 양산은 대부분 gate-last.</div></details>
+  <details class="term"><summary>마카로니 채널 (macaroni channel)</summary><div class="body">홀 중심을 완전히 채우지 않고 비워둔(파이프 모양) poly-Si 채널. 비우면 전자가 도는 길이 '링'으로 짧아져 속도와 신뢰성이 좋아짐.</div></details>
+  <details class="term"><summary>Staircase (계단형 WL 콘택)</summary><div class="body">적층 가장자리를 한 층씩 계단처럼 깎아 각 WL의 끝단을 위에서 노출시키고 콘택 플러그로 배선. n개 층 = n회 반복 식각.</div></details>
+  <details class="term"><summary>CUA / PUC (Circuit/Periphery Under Array)</summary><div class="body">주변회로 CMOS를 셀 어레이 <b>아래 기판에</b> 배치해 칩 면적을 25~30% 줄이는 구조. SK하이닉스 PUC, 인텔 CUA 등.</div></details>
+  <details class="term"><summary>Hybrid Bonding (하이브리드 본딩)</summary><div class="body">어레이 웨이퍼와 CMOS 웨이퍼를 각각 최적 공정으로 만든 뒤 Cu pad끼리 직접 접합(웨이퍼 레벨). YMTC Xtacking, 최근 삼성/하이닉스도 도입.</div></details>
+</section>
+
+<!-- ================= Paper 1 ================= -->
+<section id="p1">
+<article class="paper">
+  <span class="tier t0">STEP 1 · 개관 | 난이도 ★☆☆ | 30분</span>
+  <h4>① Bit Cost Scalable (BiCS) Flash Technology for Future Ultra High Density Storage Devices</h4>
+  <div class="meta">A. Nitayama, H. Aochi (Toshiba) · <i>ECS Transactions</i> 25, 2009 ·
+    DOI: <a href="https://doi.org/10.1149/1.3096433" target="_blank">10.1149/1.3096433</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — BiCS 개발 총책임자가 "우리는 왜 3D로 갔고, 홀을 뚫어 채널을 만드는 공정이 무엇인지"를 그림 중심으로 설명한 개관 논문.</div>
+  <h5>왜 첫 번째인가</h5>
+  <ul>
+    <li>2D 스케일링 한계 → "비트당 비용을 층수로 나눈다"는 BiCS 철학이 처음 명확히 정리됨.</li>
+    <li>적층 → 천공(punch) → 충전(plug) 공정 순서가 이 논문의 그림을 따라가면 이해됨 (아래 Figure).</li>
+    <li>이후 모든 3D NAND 논문이 이 논문의 용어(punch-and-plug, bulk stack)를 공유함 → 용어 사전 역할.</li>
+  </ul>
+  <figure>
+    <img src="img/d02_bics_punchplug.png" alt="BiCS punch and plug 공정 재현">
+    <figcaption>[재현 Figure] BiCS 공정 4단계 — ① 산화막/게이트막 교대 적층 ② 수직 홀 천공(Punch) ③ 홀 벽에 ONO+폴리-Si 채널 증착(Plug) ④ BL/SL/WL 배선 연결</figcaption>
+  </figure>
+  <div class="analogy"><b>🍳 초심자 비유</b> — 여러 층 케이크(적층)를 만들고, 꼬치로 한 번에 관통(punch)한 뒤,
+    그 구멍 벽에 초콜릿(ONO)과 크림(채널)을 발라 넣는(plug) 것. 꼬치 구멍 하나가 NAND 셀 32~64개짜리 '스트링' 한 줄이 됩니다.</div>
+  <div class="tips"><b>읽기 팁</b> — 수식은 거의 없음. Fig.1~Fig.5의 공정 순서도를 순서대로 따라가는 것만으로 3D NAND 공정의 80%를 이해할 수 있습니다.</div>
+</article>
+</section>
+
+<!-- ================= Paper 2 ================= -->
+<section id="p2">
+<article class="paper">
+  <span class="tier t0">STEP 1 · 교과서 | 난이도 ★☆☆ | 1시간</span>
+  <h4>② Three-Dimensional NAND Flash Cell — <i>NAND Flash Memory Technologies</i> 제7장</h4>
+  <div class="meta">S. Aritome (ed.) · Wiley, 2015 ·
+    DOI: <a href="https://doi.org/10.1002/9781119132639.ch7" target="_blank">10.1002/9781119132639.ch7</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — BiCS/TCAT/VRAT 등 모든 3D 셀 구조를 한 챕터에 비교 정리한 교과서. "논문 여러 개 읽기 전에 개념 지도를 만들어 주는" 챕터.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li>3가지 대표 구조 비교: <b>BiCS(Toshiba, gate-first)</b>, <b>TCAT(삼성, gate-last)</b>, <b>VRAT/VRG</b> 등 파생 구조.</li>
+    <li>ONO 막 두께·채널 poly 입계(grain boundary)가 성능·신뢰성에 미치는 영향을 초보 수준으로 설명.</li>
+    <li>셀 단위 공정(홀 식각, 막 증착)이 '왜 그 순서'인지 하나씩 근거를 짚어줌 → 원조 논문(③④⑤)을 읽기 위한 사전학습.</li>
+  </ul>
+  <div class="analogy"><b>🗺️ 초심자 비유</b> — 등산 전 등산로 지도. 개별 논문(봉우리)에 오르기 전에 이 챕터로 전체 능선 구조를 파악하는 느낌.</div>
+  <div class="tips"><b>읽기 팁</b> — Section 순서가 '구조 비교 → 공정 → 신뢰성'이므로 처음엔 구조 비교 표만 정독하고 공정 부분은 논문 ③④를 읽고 다시 돌아와도 됩니다.</div>
+</article>
+</section>
+
+<!-- ================= Paper 3 ================= -->
+<section id="p3">
+<article class="paper">
+  <span class="tier t1">STEP 2 · 원조 논문 | 난이도 ★★☆ | 1시간</span>
+  <h4>③ Bit Cost Scalable Technology with Punch and Plug Process for Ultra High Density Flash Memory</h4>
+  <div class="meta">H. Tanaka et al. (Toshiba) · <i>Symp. VLSI Technology</i>, 2007 ·
+    DOI: <a href="https://doi.org/10.1109/VLSIT.2007.4339708" target="_blank">10.1109/VLSIT.2007.4339708</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — 3D NAND의 원조 논문. "케이크를 쌓고 꼬치로 뚫어 채운다(punch &amp; plug)"는 게이트-first 공정을 세계 최초로 제안.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li><b>Punch</b>: 교대로 쌓은 산화막/게이트 poly를 관통하는 초고종횡비 홀 식각 — 3D 공정 난이도의 핵심이 처음 정량화됨.</li>
+    <li><b>Plug</b>: 홀 벽에 ONO와 poly-Si를 균일하게 증착해 <b>홀 하나 = NAND 스트링</b>이 되는 구조.</li>
+    <li>홀 지름이 셀 크기(=용량)를 결정한다는 논리 → 이후 15년간 이어지는 "홀 좁히기·층수 늘리기" 경쟁의 출발점.</li>
+  </ul>
+  <figure>
+    <img src="img/d02_bics_punchplug.png" alt="Punch and Plug 공정 재현">
+    <figcaption>[재현 Figure] 원 논문 Fig.의 학습용 재현 — 게이트-first: 적층 안에 이미 게이트(poly)가 들어 있고, 홀을 뚫어 채널을 넣는다</figcaption>
+  </figure>
+  <div class="analogy"><b>🍜 초심자 비유</b> — 마카로니를 꽂아 만든 디저트: 수직 관 하나가 곧 셀 64개의 사슬(스트링). BiCS 이름 자체가 "Bit Cost Scalable(층수를 늘리면 비트 비용이 나눠진다)"의 약자.</div>
+  <div class="tips"><b>읽기 팁</b> — 2007년 논문이라 층수는 겨우 4~8층. 숫자가 초라해도 공정 개념은 지금과 동일하니 구조 Figure에 집중하세요.</div>
+</article>
+</section>
+
+<!-- ================= Paper 4 ================= -->
+<section id="p4">
+<article class="paper">
+  <span class="tier t1">STEP 2 · 원조 논문 | 난이도 ★★☆ | 1시간</span>
+  <h4>④ Vertical Cell Array Using TCAT (Terabit Cell Array Transistor) Technology for Ultra High Density NAND Flash Memory</h4>
+  <div class="meta">J.-H. Jang et al. (Samsung) · <i>IEDM</i>, 2007 · IEEE Xplore에서 제목 검색</div>
+  <div class="oneline"><b>한 줄 요약</b> — 삼성의 원조 논문. 지금 양산 구조의 뿌리인 <b>gate-last(희생막 교체) 공정</b> 최초 공개.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li>먼저 쌓는 것은 게이트가 아니라 <b>나중에 녹여낼 SiN 거푸집</b> — 산화막/질화막 교대 적층.</li>
+    <li>홀을 뚫고 채널을 만든 뒤, SiN만 선택 제거하고 그 자리를 <b>W(텅스텐) 금속</b>으로 채움 → 게이트 저항↓, 셀 신뢰성↑.</li>
+    <li>BiCS(③)와 이 논문을 나란히 놓고 보면 3D NAND 공정 설계의 두 갈래 — <b>gate-first vs gate-last</b> — 가 명확해짐.</li>
+  </ul>
+  <figure>
+    <img src="img/d03_tcat_replacement.png" alt="TCAT replacement gate 공정 재현">
+    <figcaption>[재현 Figure] TCAT 4단계 — ① 희생 SiN/산화막 적층 ② 마카로니 홀+채널 ③ SiN만 선택 제거 ④ W 금속 게이트 충전(gate-last)</figcaption>
+  </figure>
+  <div class="analogy"><b>🏗️ 초심자 비유</b> — 거푸집 콘크리트 공사. 철근(채널)을 넣고 나서 거푸집(SiN)을 떼어내고, 그 자리에 강철(W)을 채우는 방식. BiCS는 벽돌을 미리 쌓는 방식이라 콘크리트(채널)를 부으며 벽이 상할 수 있는 반면, TCAT은 벽을 나중에 완벽한 재료로 교체.</div>
+  <div class="tips"><b>읽기 팁</b> — ③④를 같은 날 읽으세요. "같은 목표(수직 스트링)를 완전 반대 순서로 만든다"는 대비가 이해의 핵심입니다. 현재 양산 3D NAND은 사실상 모두 gate-last 계열입니다.</div>
+</article>
+</section>
+
+<!-- ================= Paper 5 ================= -->
+<section id="p5">
+<article class="paper">
+  <span class="tier t1">STEP 2 · 게이트 스택 | 난이도 ★★☆ | 1시간 30분</span>
+  <h4>⑤ Disturbless Flash Memory Due to High Boost Efficiency on BiCS Structure and Optimal Memory Film Stack</h4>
+  <div class="meta">Y. Komori et al. (Toshiba) · <i>IEDM</i>, 2008 ·
+    DOI: <a href="https://doi.org/10.1109/IEDM.2008.4796831" target="_blank">10.1109/IEDM.2008.4796831</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — "게이트를 쌓는다"는 것이 곧 "ONO 샌드위치를 얼마나 잘 설계하느냐"임을 보여준 논문. 막 두께 최적화로 방해(disturb) 없는 셀을 만드는 방법.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li>ONO 3층의 역할 분담: 터널 산화막(전자 입출), SiN 트랩층(저장), 블록 산화막(게이트로 새는 전자 차단).</li>
+    <li>두께를 얇게 하면 기록/삭제는 빨라지지만 유지력(retention)과 방해 특성이 나빠짐 → <b>트레이드오프 곡선</b> 제시.</li>
+    <li>3D 특유의 문제: 곡면(홀 벽)에서의 막 두께 균일성, poly 채널의 입계 전도 — 2D와 다른 신뢰성 이슈를 처음 체계화.</li>
+  </ul>
+  <figure>
+    <img src="img/d04_ono_stack.png" alt="ONO 게이트 스택 재현">
+    <figcaption>[재현 Figure] ONO 게이트 스택 단면 — 전자가 채널→SiN으로 들어가면 '기록', 나오면 '삭제', 갇힌 양으로 0/1을 구분</figcaption>
+  </figure>
+  <div class="analogy"><b>🔋 초심자 비유</b> — SI 단위가 아니라 '도시락 통'에 비유하면: 밥(채널) 위에 김(터널산화막)을 얇게 깔고, 반찬(전자)을 알배추(SiN) 사이에 끼워 두고, 뚜껑(블록산화막)으로 못 나가게 막는 그림. 김이 너무 두꺼우면 반찬을 못 넣고(기록 느림), 너무 얇으면 새어나감(데이터 유실).</div>
+  <div class="tips"><b>읽기 팁</b> — 수치(막 두께)는 논문 시점 값이니 흐름만 이해해도 충분. "왜 블록 산화막이 필요한가"를 한 문장으로 설명할 수 있으면 성공.</div>
+</article>
+</section>
+
+<!-- ================= Paper 6 ================= -->
+<section id="p6">
+<article class="paper">
+  <span class="tier t2">STEP 3 · 구조 개선 | 난이도 ★★☆ | 1시간 30분</span>
+  <h4>⑥ Optimal Device Structure for Pipe-Shaped BiCS Flash Memory for Ultra High Density Storage Device</h4>
+  <div class="meta">M. Ishiduki et al. (Toshiba) · <i>IEDM</i>, 2009 ·
+    DOI: <a href="https://doi.org/10.1109/IEDM.2009.5424261" target="_blank">10.1109/IEDM.2009.5424261</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — 채널 하단이 기판에 직접 닿아 열화되던 문제를, 채널을 <b>U자 파이프로 꺾어</b> 접합부를 바닥으로 내린 구조 개선 논문.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li>기존 직선 홀: 하단부가 기록/삭제 시 손상 → 최하위 셀 신뢰성 저하(3D 특유의 '하단부 열화' 문제).</li>
+    <li>U자 채널 + 중앙 SL 구조로 열화 지점을 <b>셀이 없는 바닥 영역으로 분리</b> → 전 층 균일한 신뢰성.</li>
+    <li>파이프 형성을 위한 추가 식각 공정(2-step 홀)과 그 비용/편익 정량 비교 — "구조 개선은 공정 단계와 바꾼다"는 실무 감각을 배울 수 있음.</li>
+  </ul>
+  <figure>
+    <img src="img/d05_pipe_bics.png" alt="Pipe-shaped BiCS 재현">
+    <figcaption>[재현 Figure] (a) 기존 BiCS의 하단 접합부 손상 vs (b) 파이프형 U자 채널 — 접합부를 어레이 아래로 내려 셀 열화 최소화</figcaption>
+  </figure>
+  <div class="analogy"><b>🚇 초심자 비유</b> — 지하철 노선이 terminus(기판)에 직접 부딪히는 대신, U턴 회차로를 만들어 충격을 흡수하는 구조. 셀들이 사는 구간은 안전하고, 스트링의 '시작점 문제'만 회차 구간이 대신 받아줍니다.</div>
+  <div class="tips"><b>읽기 팁</b> — Kioxia(구 Toshiba)의 최신 BiCS도 이 파이프 개념을 계승합니다. ⑦ 삼성 V-NAND와 비교하면 "U자를 안 쓰는 대신 마카로니+테이퍼로 해결"하는 다른 철학이 보입니다.</div>
+</article>
+</section>
+
+<!-- ================= Paper 7 ================= -->
+<section id="p7">
+<article class="paper">
+  <span class="tier t2">STEP 3 · 양산 실증 | 난이도 ★★★ | 2시간</span>
+  <h4>⑦ Three-Dimensional 128Gb MLC Vertical NAND Flash Memory with 24-WL Stacked Layers and 50MB/s High-Speed Programming</h4>
+  <div class="meta">K.-T. Park et al. (Samsung) · <i>ISSCC 2014</i> / <i>IEEE JSSC</i> 50(1), 2015 ·
+    DOI: <a href="https://doi.org/10.1109/JSSC.2014.2352293" target="_blank">10.1109/JSSC.2014.2352293</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — 세계 최초 양산 3D NAND(V-NAND 1세대)의 제조+회차 설계 전체 공개. "논문"이라기보다 <b>제품 공정 명세서</b>.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li><b>마카로니 채널</b>: 홀 중심을 비워둔 링 단면 채널 → poly 입계 전류 경로 단축으로 속도·수명 확보.</li>
+    <li><b>W 금속 게이트(gate-last)</b> + 24층 적층의 양산 수율 실증 — TCAT(④) 계보가 실제 제품이 된 순간.</li>
+    <li>하부 구조 관점: BSG(하부 선택 트랜지스터)와 채널-기판 접합 설계, WL 계단 인출부까지 칩 레벨로 총정리.</li>
+  </ul>
+  <figure>
+    <img src="img/d06_vnand.png" alt="V-NAND 1세대 구조 재현">
+    <figcaption>[재현 Figure] (a) 홀 어레이 상면도 + 마카로니 단면 확대 (b) 24층 W 게이트 적층과 가장자리 계단부</figcaption>
+  </figure>
+  <div class="analogy"><b>🏭 초심자 비유</b> — 콘셉트카(③④⑥)가 양산차로 출시된 최초의 '차종 공개 발표'. 설계도(구조)와 함께 생산라인 이야기(공정 난이도, 수율)가 같이 나오는 논문입니다.</div>
+  <div class="tips"><b>읽기 팁</b> — ISSCC 버전(요약)과 JSSC 버전(상세) 중 <b>JSSC 권장</b>. 챕터가 공정→셀특성→회로 순으로 나뉘어 있어 관심 파트만 골라 읽어도 됩니다.</div>
+</article>
+</section>
+
+<!-- ================= Paper 8 ================= -->
+<section id="p8">
+<article class="paper">
+  <span class="tier t3">STEP 4 · 배선 | 난이도 ★★☆ | 1시간</span>
+  <h4>⑧ 3D Stacked NAND Flash Memories — <i>3D Flash Memories</i> 제3장</h4>
+  <div class="meta">R. Micheloni, L. Crippa · Springer, 2016 ·
+    DOI: <a href="https://doi.org/10.1007/978-94-017-7512-0_3" target="_blank">10.1007/978-94-017-7512-0_3</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — "쌓은 게이트를 어떻게 칩 밖으로 끌어내나"라는 <b>배선 관점 최고의 정리서</b>. staircase 콘택부터 페이지버퍼까지 하판 배선의 교과과정.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li><b>Staircase 형성 공정</b>: n개 WL = n회 반복 마스크+식각 → 층수 증가가 공정 비용으로 직결되는 구조를 해부.</li>
+    <li>BL/CSL(공통 소스) 배선 구성, WL 디코더와의 접속 토폴로지 — 어레이와 주변회로가 만나는 지점의 설계.</li>
+    <li>읽기 회로(페이지버퍼), 어드레스 해석 흐름까지 이어짐 → "배선이 곧 성능"이라는 인식을 심어주는 챕터.</li>
+  </ul>
+  <figure>
+    <img src="img/d07_staircase.png" alt="Staircase WL 콘택 형성 재현">
+    <figcaption>[재현 Figure] WL 계단 형성 — (a) 마스크를 옮겨가며 한 층씩 식각 반복 (b) 완성된 계단에 수직 콘택으로 각 WL을 배선에 연결</figcaption>
+  </figure>
+  <div class="analogy"><b>🪜 초심자 비유</b> — 100층 아파라트의 엘리베이터 호기(계단부). 각 층(게이트)마다 현관(landing pad)이 위로 살짝 노출되어 있어야 우편 배달원(콘택 플러그)이 모든 층에 접근 가능합니다.</div>
+  <div class="tips"><b>읽기 팁</b> — 배선이 주 관심사라면 이 챕터에 가장 오래 머무세요. 특히 staircase 단차 수 = WL 수라는 관계식과, 최신 기업들이 계단 개수를 줄이는 대안(단차 2~3개 WL 공유) 논의까지 확장하면 실무 토론이 가능합니다.</div>
+</article>
+</section>
+
+<!-- ================= Paper 9 ================= -->
+<section id="p9">
+<article class="paper">
+  <span class="tier t3">STEP 4 · 설계 관점 | 난이도 ★★☆ | 1시간</span>
+  <h4>⑨ Vertical NAND Flash — <i>Vertical 3D Memory Technologies</i> 제4장</h4>
+  <div class="meta">B. Prince · Wiley-IEEE Press, 2014 ·
+    DOI: <a href="https://doi.org/10.1002/9781118760475.ch04" target="_blank">10.1002/9781118760475.ch04</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — 수직 메모리 전반을 '설계·통합' 관점에서 정리. 어레이-주변회로 배치(하판 구조)와 적층 설계 트렌드의 중간 다리 역할.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li>BiCS/TCAT 계열 구조의 실리콘 데이터를 설계 관점(면적·배선 저항·열)으로 재해석.</li>
+    <li>주변회로 배치 옵션(어레이 옆 vs 아래) 비교 — CUA 개념 등장 배경을 잡지 논문보다 읽기 쉽게 설명.</li>
+    <li>적층형 메모리의 확장 방향(층수 증가, 멀티-데크) 트렌드 그래프 → ⑩(하이브리드 본딩)을 읽기 위한 배경 지식.</li>
+  </ul>
+  <div class="analogy"><b>🧩 초심자 비유</b> — 건축 비교 견본집. 같은 부지(웨이퍼)에 어떤 평면(평면 배치: floor plan)으로 회로를 배치할지 보여주는 카탈로그입니다.</div>
+  <div class="tips"><b>읽기 팁</b> — ⑧이 '배선 그 자체'라면 이 챕터는 '배치·아키텍처'. 두 챕터를 번갈아 보면 하판 설계의 상→하 관계가 완성됩니다.</div>
+</article>
+</section>
+
+<!-- ================= Paper 10 ================= -->
+<section id="p10">
+<article class="paper">
+  <span class="tier t3">STEP 4 · 최신 하판 | 난이도 ★★★ | 1시간 30분</span>
+  <h4>⑩ High-Density 3-D NAND Cell Array Design With Hybrid Bonding</h4>
+  <div class="meta">S. Lee et al. (Samsung + SKKU) · <i>IEEE Trans. Electron Devices</i>, 2023 ·
+    DOI: <a href="https://doi.org/10.1109/TED.2023.3311419" target="_blank">10.1109/TED.2023.3311419</a></div>
+  <div class="oneline"><b>한 줄 요약</b> — 하판의 최신형: CMOS 주변회로 웨이퍼와 셀 어레이 웨이퍼를 따로 만들어 <b>hybrid bonding으로 붙이는</b> 구조의 설계·성능 분석.</div>
+  <h5>핵심 내용</h5>
+  <ul>
+    <li>기존 CUA/PUC의 한계: 어레이 고온 공정이 아래 CMOS에 주는 열적 제약 → 두 웨이퍼 분리로 해제.</li>
+    <li>Cu-Cu 직접 본딩으로 WL/BL 인출 배선을 아래 CMOS와 연결 → 상하 배선 길이 감소, 칩 면적·속도 이득 정량화.</li>
+    <li>얼라인먼트 정밀도, 본딩 신뢰성 등 <b>"접합 공정이 곧 하판 공정"</b>이 된 시대의 설계 이슈를 다룸.</li>
+  </ul>
+  <figure>
+    <img src="img/d08_cua_hybrid.png" alt="주변회로 배치 3형태 재현">
+    <figcaption>[재현 Figure] 주변회로 배치의 진화 — (a) 어레이 옆(기존) (b) 어레이 아래 CUA/PUC (c) 웨이퍼 2장 하이브리드 본딩</figcaption>
+  </figure>
+  <div class="analogy"><b>🥪 초심자 비유</b> — 빵(CMOS 웨이퍼)과 패티(어레이 웨이퍼)를 각각 최고 온도에서 따로 구운 뒤, 완성된 두 층을 정확히 포개 접착(본딩)하는 수제 버거. 한 팬에서 같이 구우면(단일 웨이퍼 CUA) 빵이 타거나 패티가 덜 익는 트레이드오프에서 벗어납니다.</div>
+  <div class="tips"><b>읽기 팁</b> — 마지막 논문답게 앞 9편의 종합편. (a)(b)(c) 배치 비교 그림 하나에 하판 기술사 15년치가 담겨 있으니, 이 Figure를 스스로 그려보는 것이 최종 테스트입니다.</div>
+</article>
+</section>
+
+<!-- ================= 총정리 ================= -->
+<section id="summary">
+  <h3 class="sec">★ 총정리 — 10편 한눈에 보기</h3>
+  <div class="sec-desc">읽은 후 아래 표의 '내가 얻을 것' 열을 스스로 말할 수 있으면 로드맵 완주입니다.</div>
+  <table>
+    <tr><th>#</th><th>논문</th><th>연도/발표</th><th>주제</th><th>내가 얻을 것</th></tr>
+    <tr><td>1</td><td>BiCS 개관 (Nitayama)</td><td>2009 ECS Trans.</td><td>개요</td><td>3D NAND 존재 이유 + 공정 용어</td></tr>
+    <tr><td>2</td><td>3D NAND Cell (Aritome)</td><td>2015 Wiley</td><td>개요</td><td>구조별 비교 지도</td></tr>
+    <tr><td>3</td><td>Punch &amp; Plug (Tanaka)</td><td>2007 VLSI</td><td>게이트-first</td><td>BiCS 공정 순서 원형</td></tr>
+    <tr><td>4</td><td>TCAT (Jang)</td><td>2007 IEDM</td><td>게이트-last</td><td>양산 구조의 뿌리(W 게이트)</td></tr>
+    <tr><td>5</td><td>ONO 최적화 (Komori)</td><td>2008 IEDM</td><td>게이트 스택</td><td>막 설계 트레이드오프</td></tr>
+    <tr><td>6</td><td>Pipe BiCS (Ishiduki)</td><td>2009 IEDM</td><td>채널 구조</td><td>하단 열화 해결책(U자)</td></tr>
+    <tr><td>7</td><td>V-NAND 24층 (Park)</td><td>2014 ISSCC/JSSC</td><td>양산 실증</td><td>마카로니+W게이트 실물</td></tr>
+    <tr><td>8</td><td>3D Stacked NAND (Micheloni)</td><td>2016 Springer</td><td>배선</td><td>staircase·WL/BL 배선 전체</td></tr>
+    <tr><td>9</td><td>Vertical NAND (Ch.4)</td><td>2014 Wiley</td><td>설계</td><td>배치·아키텍처 관점</td></tr>
+    <tr><td>10</td><td>Hybrid Bonding (S. Lee)</td><td>2023 IEEE TED</td><td>최신 하판</td><td>CUA의 한계와 웨이퍼 본딩</td></tr>
+  </table>
+  <div class="tips" style="margin-top:18px;">
+    <b>공정 흐름 암기 카드</b> — 적층(Stack) → 홀 천공(Punch/Etch) → ONO+채널(Plug) → [gate-last라면: 희생막 제거→W 충전] → 계단 형성(Stair) → 콘택/배선 → 주변회로 연결(CUA or 본딩).<br>
+    이 7단계를 그림 없이 말할 수 있으면 3D NAND 하판 공정의 큰 그림을 가진 것입니다.
+  </div>
+</section>
+</main>
+</div>
+<button class="top-btn" id="topBtn" title="맨 위로">↑</button>
+
+<script>
+  // 스크롤 진행 바
+  const prog = document.getElementById('prog');
+  addEventListener('scroll', () => {
+    const h = document.documentElement;
+    prog.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%';
+  });
+  // 사이드바 현재 위치 강조
+  const links = [...document.querySelectorAll('nav a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const i = secs.indexOf(e.target);
+        if (i >= 0) links[i].classList.add('active');
+      }
+    });
+  }, {rootMargin:'-25% 0px -60% 0px'});
+  secs.forEach(s => s && io.observe(s));
+  // 맨 위로
+  document.getElementById('topBtn').onclick = () => scrollTo({top:0, behavior:'smooth'});
+</script>
+</body>
+</html>
